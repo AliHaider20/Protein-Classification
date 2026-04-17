@@ -1,0 +1,1 @@
+"""Initialize inference module."""

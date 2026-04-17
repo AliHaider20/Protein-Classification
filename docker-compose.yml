@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: protein-segmentation-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data/datasets:/app/data/datasets:ro
+      - ./weights:/app/weights:ro
+      - ./logs:/app/logs
+    environment:
+      - CUDA_VISIBLE_DEVICES=0
+      - PYTHONUNBUFFERED=1
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: Training service (runs on demand)
+  training:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: protein-segmentation-training
+    volumes:
+      - ./data/datasets:/app/data/datasets
+      - ./weights:/app/weights
+      - ./logs:/app/logs
+    environment:
+      - CUDA_VISIBLE_DEVICES=0
+      - PYTHONUNBUFFERED=1
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    profiles:
+      - training
+    command: ["python", "training/train.py"]
+    restart: "no"
+
+volumes:
+  data:
+  weights:
+  logs:
