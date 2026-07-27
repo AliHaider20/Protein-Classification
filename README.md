@@ -1,53 +1,100 @@
-# Protein Cell Classification
+# Protein Multi-Label Classification
 
-Multi-label classification of protein types present in biological microscopy images of blood cells.
+Multi-label classification of protein types in biological microscopy images using deep learning.
 
 ## Overview
 
-This project applies deep learning to identify and classify co-occurring protein types within individual blood cell images. The core challenge is a multi-label classification problem — multiple protein types can be present simultaneously in a single image — which requires models and evaluation strategies that go beyond standard single-label approaches.
+This project applies transfer learning to classify different protein localizations in human cells. Multiple protein types can coexist in a single image, making this a multi-label classification problem.
 
-## Problem
+## Dataset
 
-Given a fluorescence microscopy image of a blood cell, predict which protein types are present. The dataset exhibits class imbalance and label co-occurrence, both common in real biological imaging tasks.
+**Human Protein Atlas** - Fluorescence microscopy images of human cells
 
-## Approach
+- **Total Samples**: ~19,000 images
+- **Training Set**: 17,335 images (90%)
+- **Validation Set**: 1,901 images (10%)
+- **Image Size**: 512 × 512 pixels
+- **Classes**: 10 protein localization types
 
-- **Architecture:** CNN-based classification models trained on biological cell imagery
-- **Multi-label handling:** Binary cross-entropy loss with per-class thresholding
-- **Evaluation:** Decomposed per-class metrics (precision, recall, F1) alongside aggregate scores to isolate model performance across individual protein types
-- **Data challenges addressed:** Class imbalance via weighted sampling and augmentation strategies
+### Protein Classes
 
-## Key Challenges
+0. Mitochondria
+1. Nuclear bodies
+2. Nucleoli
+3. Golgi apparatus
+4. Nucleoplasm
+5. Nucleoli fibrillar center
+6. Cytosol
+7. Plasma membrane
+8. Centrosome
+9. Nuclear speckles
 
-- **Class co-occurrence:** Multiple protein types present in a single image require independent per-label prediction rather than mutually exclusive classification
-- **Class imbalance:** Rare protein types underrepresented in training data — addressed through sampling strategies and evaluation-aware thresholding
-- **Evaluation design:** Standard accuracy is misleading for multi-label tasks; decomposed per-class metrics were essential for meaningful model assessment
+## Architecture
+
+**Model**: ResNet34 with Transfer Learning
+
+- **Base**: Pre-trained ResNet34 (ImageNet weights)
+- **Modifications**: Replace final FC layer (512 → 10 outputs)
+- **Activation**: Sigmoid (for multi-label predictions)
+- **Loss**: Binary Cross-Entropy
+- **Optimizer**: Adam
+
+**Training Strategy**:
+1. Phase 1: Freeze backbone, train final layer (5 epochs)
+2. Phase 2: Unfreeze and fine-tune all layers
+
+**Data Augmentation**:
+- Random crop
+- Random horizontal flip
+- Random rotation (±10°)
+- Random erasing
+
+## Results
+
+### Phase 1 (Frozen Backbone)
+| Epoch | Train Loss | Val Loss | F1 Score |
+|-------|-----------|----------|----------|
+| 0 | 0.2891 | 0.3427 | 0.3954 |
+| 4 | 0.2285 | 0.2160 | **0.6660** |
+
+### Phase 2 (Full Network)
+| Epoch | Train Loss | Val Loss | F1 Score |
+|-------|-----------|----------|----------|
+| 0 | 0.2216 | 0.2225 | 0.6479 |
+| 2 | 0.2145 | 0.2068 | **0.6930** |
+
+**Final Performance**: F1 Score = 69.30%
 
 ## Tech Stack
 
 - Python, PyTorch
-- torchvision for image preprocessing and augmentation
-- scikit-learn for evaluation metrics
+- torchvision (pre-trained models, transforms)
+- scikit-learn (metrics)
 - Jupyter Notebook
 
 ## Repository Structure
 
 ```
-Protein-Classification/
-├── Protein Multi-label classification.ipynb   # Full training and evaluation pipeline
+├── Protein Multi-label classification.ipynb
 ├── README.md
 └── LICENSE
 ```
 
-## Results
+## Getting Started
 
-Per-class F1 scores evaluated on held-out test set. Decomposed metrics revealed meaningful variation across protein types, informing targeted data augmentation for underperforming classes.
+```bash
+# Install dependencies
+pip install torch torchvision pandas numpy scikit-learn pillow tqdm
 
-## Relevance
-
-This work directly addresses the challenge of predicting multiple biological properties from imaging data — a problem structurally analogous to multi-property biosensor performance prediction in protein engineering pipelines.
+# Run the notebook
+jupyter notebook "Protein Multi-label classification.ipynb"
+```
 
 ## Author
 
-**Haider Ali**
-[github.com/AliHaider20](https://github.com/AliHaider20) | [linkedin.com/in/haiderzali](https://linkedin.com/in/haiderzali)
+**Haider Zainuddin Ali**  
+[GitHub](https://github.com/AliHaider20) | [LinkedIn](https://linkedin.com/in/haiderzali)
+
+## License
+
+MIT License
